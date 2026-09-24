@@ -38,6 +38,7 @@ func Init(cfg config.Conifg) *gorm.DB{
 import (
 	"fmt"
 	"pg001/config"
+	"pg001/model"
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
@@ -49,9 +50,9 @@ func New(cfg config.Config) (*gorm.DB, error) {
 	//调用gorm.Open(),&gorm.Config{}
 	//func Open(driverName,dataSourceName string)
 	//(*DB,error)
-	db, err := gorm.Open(sqlite.Open("pg.db"), &gorm.Config{})
+	db, err := gorm.Open(sqlite.Open(cfg.DBPath), &gorm.Config{})
 	if err != nil {
-		return nil, fmt.Errorf("打开数据库文件失败%d", err)
+		return nil, fmt.Errorf("打开数据库文件失败%v", err)
 	}
 	sqlDB, err := db.DB() //拿到*sql.DB
 	//通过DB取得*sql.DB并设置连接池
@@ -63,10 +64,10 @@ func New(cfg config.Config) (*gorm.DB, error) {
 	//执行ping验证连通性
 	//*gorm.DB本身没有ping方法，需要拿到底层句柄
 	if err != nil {
-		return nil, fmt.Errorf("拿到*sql.DB失败%d", err)
+		return nil, fmt.Errorf("拿到*sql.DB失败%v", err)
 	}
 	if err := sqlDB.Ping(); err != nil {
-		return nil, fmt.Errorf("连接数据库失败%d", err)
+		return nil, fmt.Errorf("连接数据库失败%v", err)
 	}
 	//返回句柄
 	return db, nil
@@ -75,11 +76,17 @@ func New(cfg config.Config) (*gorm.DB, error) {
 // Migrate与New分开的理由是让连接和建表
 // 成为两个可以独立测试，独立调用的步骤
 // 测试环境通常只建内存库并迁移，不需要真实文件
-func Migrate(*gorm.DB) error {
+func Migrate(db *gorm.DB) error {
 	//职责
 	//调用db.AutoMigrate(),&model.Bill
 	//&model.Ab()
 	//把模型结构同步为物理表
+	err := db.AutoMigrate(
+		&model.Ab{}, &model.User{}, &model.Bill{},
+	)
+	if err != nil {
+		return fmt.Errorf("建表失败%d", err)
+	}
 	return nil
 }
 func Close(db *gorm.DB) error {
