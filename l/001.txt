@@ -1,0 +1,44 @@
+0需求分析与数据库设计
+1项目初始化与目录搭建
+2编写实体模型与数据库连接
+    先定义结构体，后建表
+    在 internal/model 或 entity 中定义与数据库字段
+    写数据库初始化代码
+    利用 DBPath 连接上数据库
+    生成物理表
+3编写数据访问层（DAO / Repository）
+    封装对单张表的 CRUD 操作,屏蔽具体的 SQL 细节
+    这一层只返回数据模型，不包含任何业务判断
+4编写业务逻辑层（Service / UseCase）
+    定义 Service 接口，实现具体的业务规则
+    Service 层依赖第 3 步的 Repository 接口
+5编写传输层（Handler / Controller）
+    将 HTTP 请求转换为 Service 能识别的参数
+    解析 Gin/Echo 框架传来的 JSON 或 Form 参数
+    调用第 4 步的 Service 方法
+    将返回结果封装成标准的 JSON 响应码返回给前端
+6依赖注入与路由注册（组装启动）
+    回到 main.go 
+    按顺序实例化：DB -> Repository -> Service -> Handler
+    将 Handler 注册到路由组
+    启动 HTTP 服务，监听你 config 里的 Port
+7单元测试与接口联调
+    针对 Service 层写 _test.go，使用 mock 模拟 Repository
+    启动服务，用 Postman 跑一遍第 0 步定义的接口，确认响应一致
+8部署与容器化（最后）
+
+GORM本身就是一层数据访问封装,自带Create这些通用CRUD
+所以最小写法是handler里直接持有gorm.db调CRUD,省一层
+代价是handler和具体数据库绑死了,将来想换存储
+或者做单元测试时mock数据库都很麻烦
+
+
+
+
+||||||||||||||||||||||||||||||||||||||||||||||||
+viper是一个多面手,能从各种来源读配置
+支持多种配置文件格式如JSON
+从环境变量读取,可以方便地与Docker等环境集成
+不用再为配置文件的格式和来源操心,提供了一个统一的接口
+
+

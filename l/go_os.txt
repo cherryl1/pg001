@@ -1,0 +1,62 @@
+文件处理是Go语言常见的操作之一
+读取配置，写入日志，数据持久化都离不开它
+与文件处理相关的核心包有五个
+os:
+    核心:创建，读写，删除，权限
+io:
+    通用Reader，Writer接口
+bufio:
+    缓存读写，性能优化
+filepath:
+    跨平台路径处理
+ioutil:
+    已弃用
+
+1.文件创建
+    os.Create创建一个新文件，如果文件存在，会被截断
+    返回的文件对象必须关闭以释放系统资源
+    func main(){
+        file,err:=os.Create("1.txt")
+        if err!=nil{
+            //错误处理
+        }
+        //defer确保函数结束时关闭资源
+        defer file.Close()
+    }
+2.文件打开与关闭
+    os包提供三种打开文件的方式，适用不同场景
+    os.Open(),os.Create(),os.OpenFile()
+    Open：只读打开
+    Create：创建新文件或清空已有文件
+    OpenFile：可指定读写，追加，创建等标志
+    func main(){
+        //1.只读打开
+        file,err:=os.Open("1.txt")
+        if err!=nil{
+            //错误处理
+            fmt.Println("打开失败",err)
+            return
+        }
+        defer file.Close()
+        //2.自定义模式
+        //OpenFile有7个标志位
+        //os.O_RDONLY,os.O_WRONLY,os.O_RDWR
+        //只读(默认)，只写，读写
+        //os.O_APPEND
+        //追加(写入内容到文件末尾)
+        //os.O_CREATE
+        //不存在时创建
+        //os.O_TRUNC
+        //打开时清空内容
+        //os.O_EXCL
+        //与CREATE配合，文件存在时报错
+        f,err:=os.OpenFile(
+            "1.txt",os.O_WRONLY,0644
+        )
+        if err!=nil{
+            fmt.Println("写失败",err)
+            return
+        }
+        defer f.Close()
+    }
+3.文件读取
