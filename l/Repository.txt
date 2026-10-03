@@ -1,0 +1,50 @@
+目的：把每张表的 SQL 细节收敛到独立文件
+    向上只暴露类型化的方法，不暴露 *gorm.DB。
+方法契约（以 User 为例，其余实体同构）：
+- Create(ctx, *User) error
+- GetByID(ctx, id uint) (*User, error)
+- List(ctx, filter, page, size) ([]User, int64, 
+error)
+    同时返回当页数据与总数
+- Update(ctx, id uint, fields map[string]any) error
+- Delete(ctx, id uint) error（软删除）
+- ExistsBy<业务唯一键>(ctx, value) (bool, error)
+必须遵守的规则：所有方法接收 context.Context 
+    并调用 WithContext；
+    错误一律用 %w 包装以保留 errors.Is 判定；
+    更新与删除必须显式带条件；
+    不返回 *gorm.DB；层内不做业务判断。
+
+    上下文
+    contexe.Context
+    WithContext
+    errors.Is
+    显示带条件
+    层内不做业务判断
+上下文
+    超时控制
+        给一条sql设上限，超时立即放弃
+        contex.WithTimeout(c.Request.Context(),
+        3*time.Second)
+        defer cancel()
+        db.WithContext(ctx).Where(
+            "id=?",id.First(&user)
+        )
+    请求级取消
+        用户关掉页面，断开连接时，http的ctx自动
+        cancel，正在跑的SQL也会中断
+    等待连接池也能被取消
+        连接池满了，ctx会直接让他放弃排队
+    贯穿调用链传元数据
+        traceID，span，requestID挂进ctx
+        一路透传到GORM，日志和插件就能拿到
+        GORM的logger接口本身就带ctx
+    事务统一生效
+        ctx会自动带进事务
+
+仓储形态
+    指repository模式在代码里的落地方式
+    用一个仓储对象来封装对某类领域的持久化访问
+    让上层像操作集合一样操作数据
+    而不是直接写SQL，GORM等细节
+    

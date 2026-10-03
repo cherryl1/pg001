@@ -27,6 +27,6 @@ func main() {
 		log.Fatalf("建表失败%v", err)
 	}
 	log.Println("建表成功")
-	//database.Close(db)
-	//log.Println("关闭数据库成功")
+	database.Close(db)
+	log.Println("关闭数据库成功")
 }

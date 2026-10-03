@@ -1,0 +1,76 @@
+GORM靠结构体字段建立关联，不靠xxxID命名
+光写AbID unit只是一个unit列
+必须有一个结构体类型的字段 比如主模型上的Abs[]Ab
+(1对多)，GORM才会去推导
+默认外键名是拥有方类型名+ID;User里有Abs[]Ab
+GORM就去找Ab.UserID
+｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜
+一对多里，多的那一侧持有指向一的外键
+Ab.UserID
+外键只出现在多的那一侧，父表的行不需要知道孩子的ID
+user表里要是存了ab_id
+那表达的是一个用户属于一个账本
+而不是一个用户有多个账本
+｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜
+建立关联
+    1.嵌套创建
+        外键自动回填，
+        一句db.Create(&Owner{Name:"老王",Items:
+        []Item{{Name:"早餐"},{Name:"午餐"}}})
+        两条子行插进去，ower_id自动是1
+        手写要先插父表，拿回自增id，再循环子表，
+        还要自己管事务
+    2.Preload消除N+1查询
+        3个父行时，手写循环是1+3=4条SELECT
+        Preload("Items")固定2条
+        父行越多差距越大
+    3.一整组关联操作API
+        Append/Replace/Count/Clear/Delete
+        不用自己拼SQL
+    4.整图删除
+        db.Select("Items").Delete(&owner)
+        一次把父和它的子项一起软删除
+        实测子项的deleted_at被填上了
+    5.belongs to,has one,has many
+        关系有四种
+        一对多
+            父侧T[]
+            外键在子表
+        一对多(只需要从子查父)
+            父侧空
+            子侧写T T
+        一对一
+            外键侧放子表
+            uniqueIndex
+            父侧写T
+        多对一
+            父侧不放切片
+            子侧写T T
+    6.建立关联时的结构体和切片字段
+｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜｜
+物理外键约束
+    1.挡住任何来源的脏数据
+        实测用原生SQL插一条owner_id=999
+        报FOREIGN KEY constraint failed
+        关联只管自己的go代码，外键管所有人
+        别人的脚本，运维手工敲的SQL，以后加的第二个服务
+        批量导入的数据
+    2.删除行为由数据库保证
+        实测DELETE FROM owners WHERE id=1
+        (原生SQL，绕过ORM)之后，子表自动清空
+        因为DDL里有ON DELETE CASSCADE
+        代码写错了，ORM被绕过了，都不会漏
+    3.但默认是关的
+    4.代价，以及什么时候可以不要
+        物理外键有真实成本:写入时要多一次检查
+        改表结构和迁移更麻烦，分库分表后跨库外键根本建不了
+        所以不少团队选择关掉物理外键，改用事务+应用层校验
+        来保证一致性，但关联常用，因为关联只是代码便利
+        几乎没有运行时代价
+        反过来说，只关联不建立物理外键，等于写代码时规范
+        但把整个数据库敞开给别人乱写，现在阶段两个都开是最划算的
+生成物理外键约束:
+    1.至少一端是结构体字段(Ab[]或Ab ab)
+    2.开关(DisableForeignKeyConstraintWhenMigrating)
+    (IgnoreRelationshipsWhenMigrating)
+    3.AutoMigrate时把两端模型都传入

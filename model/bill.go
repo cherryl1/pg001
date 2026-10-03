@@ -10,6 +10,7 @@ type Bill struct {
 	gorm.Model
 	BillName string
 	Date     time.Time
-	Income   float32
-	Outcome  float32
+	Income   int64
+	Outcome  int64
+	AbID     uint
 }

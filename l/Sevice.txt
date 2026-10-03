@@ -1,0 +1,19 @@
+业务层。定义 Service 接口，实现业务规则；
+第 5 步：
+传输层，完成 JSON 参数解析、校验、状态码映射
+（ErrRecordNotFound → 404，
+校验失败 → 400，唯一键冲突 → 409）
+与统一响应体。
+第 6 步：
+在 main.go 按 DB → Repository → 
+Service → Handler 顺序注入，
+并用 signal.NotifyContext + HTTP Shutdown + 
+database.Close 
+完成优雅关闭
+第 7 步：
+单元测试与并发验证
+第 8 步：
+开发期用 AutoMigrate
+进入稳定期后切换为 goose 或 
+golang-migrate 的版本化迁移
+每个 DDL 一个可回滚的版本文件。

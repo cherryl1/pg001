@@ -60,12 +60,12 @@ func New(cfg config.Config) (*gorm.DB, error) {
 	//提升性能，显著降低请求延迟
 	//资源管控，限制最大连接数，防止耗尽资源
 	//增强稳定性
-	sqlDB.SetMaxOpenConns(cfg.MaxOpenConns)
-	//执行ping验证连通性
-	//*gorm.DB本身没有ping方法，需要拿到底层句柄
 	if err != nil {
 		return nil, fmt.Errorf("拿到*sql.DB失败%v", err)
 	}
+	sqlDB.SetMaxOpenConns(cfg.MaxOpenConns)
+	//执行ping验证连通性
+	//*gorm.DB本身没有ping方法，需要拿到底层句柄
 	if err := sqlDB.Ping(); err != nil {
 		return nil, fmt.Errorf("连接数据库失败%v", err)
 	}
@@ -83,9 +83,10 @@ func Migrate(db *gorm.DB) error {
 	//把模型结构同步为物理表
 	err := db.AutoMigrate(
 		&model.Ab{}, &model.User{}, &model.Bill{},
+		&model.Debt{}, &model.Asset{},
 	)
 	if err != nil {
-		return fmt.Errorf("建表失败%d", err)
+		return fmt.Errorf("建表失败%w", err)
 	}
 	return nil
 }
@@ -95,7 +96,7 @@ func Close(db *gorm.DB) error {
 	//gorm层没有关闭方法，必须下沉到databease/sql
 	sqlDB, err := db.DB()
 	if err != nil {
-		return fmt.Errorf("CLOSE获取数据库对象失败%d", err)
+		return fmt.Errorf("CLOSE获取数据库对象失败%w", err)
 	}
 	return sqlDB.Close()
 }

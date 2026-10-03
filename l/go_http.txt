@@ -1,0 +1,4 @@
+ctx通常指*http.Request携带的context.Context
+通过ctx:=r.Context获取
+它是GO用来给每个请求附带取消信号，超时截止时间
+请求范围值的机制

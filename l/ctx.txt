@@ -1,0 +1,26 @@
+web请求链路
+http->
+handler/cotroller->
+service->
+repository-
+数据库
+
+每一层只要会继续调用下游，就应该传ctx
+
+超时应该在handler层和service层设置
+handler
+    可以用中间件给整个请求设置总超时
+service
+    如果某个业务需要更细的超时
+    可以在service里派生
+repositroy
+    只透传，不自己造Background
+
+重要注意点
+    ctx作为第一个参数
+    不要把ctx存到结构体字段里
+    不要用context.Background替换上层ctx
+    不要用ctx传业务参数
+        ctx只适合传traceID，用户身份，截止时间等
+    最顶层才用Background
+        比如main函数，测试代码，没有http请求的入口

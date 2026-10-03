@@ -5,5 +5,6 @@ import "gorm.io/gorm"
 type Ab struct {
 	gorm.Model
 	Name   string
-	BillID uint
+	UserID uint
+	Bills  []Bill
 }
